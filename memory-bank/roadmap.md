@@ -7,6 +7,15 @@ of advanced endpoints, (3) security/deployment, (4) persistence.
 
 ## Short-term
 
+- Align `/api/metrics/alerts` with the frontend specification: calculate the
+  baseline from the previous three periods and reconcile API threshold validation
+  with the UI's `0.01..1.0` range.
+- Implement the specified home-dashboard date-range filter and propagate its
+  inclusive optional bounds to dashboard metrics and alerts.
+- Implement the specified anomaly alerts table with configurable threshold and
+  explicit loading, error, empty, and success states.
+- Implement the specified `/comparison` view with parallel B2B/B2C top-income
+  category requests, derived shares/totals, and one comparison chart.
 - Add frontend integration tests for fetch-success and fetch-failure states.
 - Add component tests for KPI cards and charts (loading, empty, and error paths).
 - Add stricter backend request validation for date-range semantics
@@ -16,8 +25,10 @@ of advanced endpoints, (3) security/deployment, (4) persistence.
 ## Medium-term
 
 - Introduce a frontend API client layer and consume advanced endpoints:
-  `/api/metrics/summary`, `/api/metrics/comparison`, `/api/metrics/alerts`,
-  `/api/metrics/categories/top`.
+  `/api/metrics/facets`, `/api/metrics/alerts`, and
+  `/api/metrics/categories/top`, following the contracts in
+  [../frontend/specs/](../frontend/specs/). Continue later with
+  `/api/metrics/summary` and `/api/metrics/comparison`.
 - Replace forced dark mode with user/system theme preference handling.
 - Align UI copy language strategy (all English, all Spanish, or full i18n).
 - Centralize backend filtering (including `business_type`) into one shared helper;
