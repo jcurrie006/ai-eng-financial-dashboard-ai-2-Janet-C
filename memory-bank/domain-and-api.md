@@ -1,7 +1,10 @@
 # Domain Model and API Reference
 
-Source of truth: [../backend/app/routes.py](../backend/app/routes.py). Frontend
-mirror types: [../frontend/src/lib/financial-types.ts](../frontend/src/lib/financial-types.ts).
+Source of truth: [../backend/app/routes.py](../backend/app/routes.py). Current
+frontend runtime types:
+[../frontend/src/lib/financial-types.ts](../frontend/src/lib/financial-types.ts).
+Planned feature request/response contracts:
+[../frontend/specs/](../frontend/specs/).
 
 ## Domain enums
 
@@ -66,3 +69,12 @@ months x 30 movements = 360 records, sorted chronologically.
   `operation_type`); keep frontend types aligned. See
   [../.agents/rules/type-safety-contracts.md](../.agents/rules/type-safety-contracts.md).
 - Every endpoint declares an explicit `response_model`.
+- The API contracts for the planned date-range filter, anomaly table, and B2B/B2C
+  comparison were verified against the running Swagger UI on 2026-07-25 and
+  documented in [../frontend/specs/README.md](../frontend/specs/README.md).
+- The planned anomaly UI accepts `threshold` values from `0.01` through `1.0`,
+  while the current API accepts any value `>= 0` and has no maximum.
+- The planned anomaly column requires a rolling average of the previous three
+  periods. The current `detect_outcome_alerts` implementation calculates
+  `baseline_average` from all prior periods; backend alignment is required before
+  implementing that feature.
