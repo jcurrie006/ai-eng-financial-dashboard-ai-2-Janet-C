@@ -24,7 +24,7 @@ of advanced endpoints, (3) security/deployment, (4) persistence.
 
 ## Medium-term
 
-- Introduce a frontend API client layer and consume advanced endpoints:
+- Extend the frontend API client layer to consume advanced endpoints:
   `/api/metrics/facets`, `/api/metrics/alerts`, and
   `/api/metrics/categories/top`, following the contracts in
   [../frontend/specs/](../frontend/specs/). Continue later with

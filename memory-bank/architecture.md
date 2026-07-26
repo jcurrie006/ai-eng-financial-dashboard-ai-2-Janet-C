@@ -16,7 +16,9 @@
 ```mermaid
 flowchart LR
   User([User]) --> UI["React UI (App.tsx)"]
-  UI -->|"GET /api/metrics"| Proxy["Vite dev proxy (/api)"]
+  UI --> SWR["SWR cache/request lifecycle"]
+  SWR --> Client["Typed API client"]
+  Client -->|"GET /api/metrics"| Proxy["Vite dev proxy (/api)"]
   Proxy --> API["FastAPI routes.py"]
   API --> Gen["generate_mock_movements(seed=42)"]
   Gen --> Filter["filter/aggregate helpers"]
@@ -28,16 +30,20 @@ flowchart LR
 
 Steps:
 
-1. On mount, the frontend requests `/api/metrics`
-   ([../frontend/src/App.tsx](../frontend/src/App.tsx)).
-2. In dev, Vite forwards `/api` to the backend service.
-3. The route generates deterministic movement data (`seed=42`), then applies
+1. `App` asks SWR for the `/api/metrics` resource.
+2. The typed client in
+   [../frontend/src/lib/api-client.ts](../frontend/src/lib/api-client.ts) owns the
+   base URL, response-status check, and `FinancialMovement[]` return type.
+3. In dev, Vite forwards `/api` to the backend service.
+4. The route generates deterministic movement data (`seed=42`), then applies
    optional server-side filters.
-4. FastAPI serializes the response against a Pydantic `response_model`.
-5. The frontend computes KPI aggregates and monthly chart points via pure utilities
+5. FastAPI serializes the response against a Pydantic `response_model`.
+6. The frontend memoizes KPI aggregates and monthly chart points computed by pure
+   utilities
    ([../frontend/src/lib/financial-utils.ts](../frontend/src/lib/financial-utils.ts)).
-6. Dashboard components render KPI cards and charts, handling loading/error/empty
-   states.
+7. KPI cards render immediately; chart modules are loaded with `React.lazy` and
+   accessible `Suspense` fallbacks.
+8. Dashboard components render loading, error, empty, and success states.
 
 ## Key structural pattern: separation of concerns
 
@@ -45,7 +51,8 @@ Steps:
   `summarize_movements`, `build_top_categories`, `calculate_net_value`,
   `detect_outcome_alerts`) are separate from thin route handlers
   ([../backend/app/routes.py](../backend/app/routes.py)).
-- Frontend: business calculations live in `lib/` utilities, not in components.
+- Frontend: HTTP access lives in `lib/api-client.ts` and business calculations live
+  in `lib/financial-utils.ts`, not in components.
 
 This keeps logic unit-testable without a server or DOM. See the conventions in
 [../.agents/rules/architecture.md](../.agents/rules/architecture.md).
@@ -53,9 +60,12 @@ This keeps logic unit-testable without a server or DOM. See the conventions in
 ## Component map (frontend)
 
 - `App` -> `DashboardHeader`, `KPIRow` (-> `KPICard` x4),
-  `IncomeOutcomeChart`, `ProfitPercentChart`.
+  lazy `IncomeOutcomeChart`, lazy `ProfitPercentChart`.
 - UI primitives: `components/ui/card.tsx`, `components/ui/skeleton.tsx`.
-- Types: `lib/financial-types.ts`; utilities: `lib/financial-utils.ts`.
+- Types: `lib/financial-types.ts`; API client: `lib/api-client.ts`; calculations:
+  `lib/financial-utils.ts`.
+- Both charts expose screen-reader-only data tables while their visual Recharts
+  output is hidden from assistive technology.
 
 ## Deeper context
 

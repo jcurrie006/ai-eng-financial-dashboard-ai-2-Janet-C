@@ -7,11 +7,24 @@
 - Build/dev server: Vite 8
 - Styling: Tailwind CSS v4 + CSS custom properties (light/dark tokens)
 - Charting: Recharts
+- Data fetching/cache: SWR
 - Icons: Lucide React
 - Utilities: `clsx`, `tailwind-merge`
 - Testing: Vitest (+ `@vitest/coverage-v8`)
 - Linting: ESLint (typescript-eslint, react-hooks, react-refresh)
 - Path alias: `@` -> `frontend/src`
+
+## Project agent skills
+
+Project-local skills live under [../.agents/skills/](../.agents/skills/):
+
+- `accessibility` - WCAG 2.2 audits and accessible interaction guidance.
+- `vercel-react-best-practices` - React rendering, data-fetching, and bundle
+  performance guidance.
+- `webapp-testing` - Playwright-based local web application testing.
+- `tdd` - behavior-focused red-green-refactor workflow.
+- `deliver-financial-dashboard-features` - project-specific vertical-slice workflow
+  aligning FastAPI contracts, TypeScript, financial logic, accessibility, and tests.
 
 ## Backend
 
