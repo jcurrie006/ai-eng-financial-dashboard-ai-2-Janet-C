@@ -1,46 +1,61 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useMemo } from "react";
+import useSWR from "swr";
 import { DashboardHeader } from "@/components/dashboard/dashboard-header";
 import { KPIRow } from "@/components/dashboard/kpi-row";
-import { IncomeOutcomeChart } from "@/components/dashboard/income-outcome-chart";
-import { ProfitPercentChart } from "@/components/dashboard/profit-percent-chart";
-import {
-  type FinancialMovement,
-  type KPIMetrics,
-  type MonthlyDataPoint,
-} from "@/lib/financial-types";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { fetchFinancialData, METRICS_ENDPOINT } from "@/lib/api-client";
+import type { FinancialMovement } from "@/lib/financial-types";
 import { computeKPIs, computeMonthlyData } from "@/lib/financial-utils";
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "";
+const IncomeOutcomeChart = lazy(() =>
+  import("@/components/dashboard/income-outcome-chart").then((module) => ({
+    default: module.IncomeOutcomeChart,
+  })),
+);
 
-async function fetchFinancialData(): Promise<FinancialMovement[]> {
-  const response = await fetch(`${API_BASE_URL}/api/metrics`);
-  if (!response.ok) {
-    throw new Error(`Failed to fetch financial data: ${response.status}`);
-  }
-  return response.json();
+const ProfitPercentChart = lazy(() =>
+  import("@/components/dashboard/profit-percent-chart").then((module) => ({
+    default: module.ProfitPercentChart,
+  })),
+);
+
+const EMPTY_MOVEMENTS: FinancialMovement[] = [];
+
+interface ChartLoadingFallbackProps {
+  label: string;
+}
+
+function ChartLoadingFallback({ label }: ChartLoadingFallbackProps) {
+  return (
+    <Card className="border-border/60" role="status">
+      <span className="sr-only">Loading {label}</span>
+      <CardHeader className="pb-4" aria-hidden="true">
+        <Skeleton className="h-5 w-52" />
+        <Skeleton className="mt-1 h-3 w-64" />
+      </CardHeader>
+      <CardContent aria-hidden="true">
+        <Skeleton className="h-[280px] w-full rounded-lg" />
+      </CardContent>
+    </Card>
+  );
 }
 
 function App() {
-  const [metrics, setMetrics] = useState<KPIMetrics | null>(null);
-  const [monthlyData, setMonthlyData] = useState<MonthlyDataPoint[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const {
+    data,
+    error,
+    isLoading: loading,
+  } = useSWR(METRICS_ENDPOINT, fetchFinancialData);
 
-  useEffect(() => {
-    fetchFinancialData()
-      .then((movements) => {
-        setMetrics(computeKPIs(movements));
-        setMonthlyData(computeMonthlyData(movements));
-      })
-      .catch(() => {
-        setError(
-          "Financial data could not be loaded. Check the backend API and try again.",
-        );
-      })
-      .finally(() => {
-        setLoading(false);
-      });
-  }, []);
+  const movements = data ?? EMPTY_MOVEMENTS;
+  const { metrics, monthlyData } = useMemo(
+    () => ({
+      metrics: data ? computeKPIs(movements) : null,
+      monthlyData: computeMonthlyData(movements),
+    }),
+    [data, movements],
+  );
 
   return (
     <>
@@ -83,8 +98,12 @@ function App() {
               <h2 id="charts-section-title" className="sr-only">
                 Financial charts
               </h2>
-              <IncomeOutcomeChart data={monthlyData} loading={loading} />
-              <ProfitPercentChart data={monthlyData} loading={loading} />
+              <Suspense fallback={<ChartLoadingFallback label="income and outcome chart" />}>
+                <IncomeOutcomeChart data={monthlyData} loading={loading} />
+              </Suspense>
+              <Suspense fallback={<ChartLoadingFallback label="profit margin chart" />}>
+                <ProfitPercentChart data={monthlyData} loading={loading} />
+              </Suspense>
             </section>
           </div>
         </div>
