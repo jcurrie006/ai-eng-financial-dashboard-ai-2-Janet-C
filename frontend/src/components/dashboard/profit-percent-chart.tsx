@@ -1,6 +1,7 @@
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { type MonthlyDataPoint } from '@/lib/financial-types'
+import { formatPercent } from '@/lib/financial-utils'
 import {
   LineChart,
   Line,
@@ -39,6 +40,7 @@ function CustomTooltip({ active, payload, label }: CustomTooltipProps) {
         <span
           className="inline-block h-2 w-2 rounded-full"
           style={{ backgroundColor: 'var(--chart-profit)' }}
+          aria-hidden="true"
         />
         <span className="text-muted-foreground">Profit margin:</span>
         <span className="font-medium text-foreground ml-auto pl-4">{value.toFixed(1)}%</span>
@@ -48,14 +50,18 @@ function CustomTooltip({ active, payload, label }: CustomTooltipProps) {
 }
 
 export function ProfitPercentChart({ data, loading }: ProfitPercentChartProps) {
+  const titleId = 'profit-percent-chart-title'
+  const descriptionId = 'profit-percent-chart-description'
+
   if (loading) {
     return (
-      <Card className="border-border/60">
-        <CardHeader className="pb-4">
+      <Card className="border-border/60" role="status">
+        <span className="sr-only">Loading profit margin chart</span>
+        <CardHeader className="pb-4" aria-hidden="true">
           <Skeleton className="h-5 w-52" />
           <Skeleton className="h-3 w-64 mt-1" />
         </CardHeader>
-        <CardContent>
+        <CardContent aria-hidden="true">
           <Skeleton className="h-[280px] w-full rounded-lg" />
         </CardContent>
       </Card>
@@ -65,10 +71,19 @@ export function ProfitPercentChart({ data, loading }: ProfitPercentChartProps) {
   const hasData = data.some((d) => d.profitPercent !== 0)
 
   return (
-    <Card className="border-border/60">
+    <Card
+      className="border-border/60"
+      role="region"
+      aria-labelledby={titleId}
+      aria-describedby={descriptionId}
+    >
       <CardHeader className="pb-4">
-        <CardTitle className="text-base font-semibold">Profit Margin %</CardTitle>
-        <CardDescription>Monthly profit as a percentage of total income</CardDescription>
+        <CardTitle id={titleId} className="text-base font-semibold">
+          Profit Margin %
+        </CardTitle>
+        <CardDescription id={descriptionId}>
+          Monthly profit as a percentage of total income
+        </CardDescription>
       </CardHeader>
       <CardContent>
         {!hasData ? (
@@ -76,36 +91,65 @@ export function ProfitPercentChart({ data, loading }: ProfitPercentChartProps) {
             No data available to display
           </div>
         ) : (
-          <ResponsiveContainer width="100%" height={280}>
-            <LineChart data={data} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" strokeOpacity={0.6} />
-              <XAxis
-                dataKey="month"
-                tick={{ fontSize: 12, fill: 'var(--color-muted-foreground)' }}
-                axisLine={false}
-                tickLine={false}
-              />
-              <YAxis
-                tick={{ fontSize: 11, fill: 'var(--color-muted-foreground)' }}
-                axisLine={false}
-                tickLine={false}
-                tickFormatter={(v) => `${v.toFixed(0)}%`}
-                width={40}
-                domain={['auto', 'auto']}
-              />
-              <ReferenceLine y={0} stroke="var(--color-border)" strokeDasharray="4 4" />
-              <Tooltip content={<CustomTooltip />} />
-              <Line
-                type="monotone"
-                dataKey="profitPercent"
-                name="profitPercent"
-                stroke="var(--chart-profit)"
-                strokeWidth={2}
-                dot={{ r: 3, fill: 'var(--chart-profit)', strokeWidth: 0 }}
-                activeDot={{ r: 5, strokeWidth: 0 }}
-              />
-            </LineChart>
-          </ResponsiveContainer>
+          <>
+            <div aria-hidden="true">
+              <ResponsiveContainer width="100%" height={280}>
+                <LineChart
+                  accessibilityLayer={false}
+                  data={data}
+                  margin={{ top: 4, right: 8, left: 0, bottom: 0 }}
+                >
+                  <CartesianGrid
+                    strokeDasharray="3 3"
+                    stroke="var(--color-border)"
+                    strokeOpacity={0.6}
+                  />
+                  <XAxis
+                    dataKey="month"
+                    tick={{ fontSize: 12, fill: 'var(--color-muted-foreground)' }}
+                    axisLine={false}
+                    tickLine={false}
+                  />
+                  <YAxis
+                    tick={{ fontSize: 11, fill: 'var(--color-muted-foreground)' }}
+                    axisLine={false}
+                    tickLine={false}
+                    tickFormatter={(v) => `${v.toFixed(0)}%`}
+                    width={40}
+                    domain={['auto', 'auto']}
+                  />
+                  <ReferenceLine y={0} stroke="var(--color-border)" strokeDasharray="4 4" />
+                  <Tooltip content={<CustomTooltip />} />
+                  <Line
+                    type="monotone"
+                    dataKey="profitPercent"
+                    name="profitPercent"
+                    stroke="var(--chart-profit)"
+                    strokeWidth={2}
+                    dot={{ r: 3, fill: 'var(--chart-profit)', strokeWidth: 0 }}
+                    activeDot={{ r: 5, strokeWidth: 0 }}
+                  />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+            <table className="sr-only">
+              <caption>Profit margin values by month</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Month</th>
+                  <th scope="col">Profit margin</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.map((entry) => (
+                  <tr key={entry.month}>
+                    <th scope="row">{entry.month}</th>
+                    <td>{formatPercent(entry.profitPercent)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </>
         )}
       </CardContent>
     </Card>

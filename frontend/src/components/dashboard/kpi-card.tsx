@@ -33,36 +33,53 @@ const variantStyles: Record<KPICardProps['variant'], { badge: string; icon: stri
 
 export function KPICard({ label, value, helperText, icon: Icon, variant, loading }: KPICardProps) {
   const styles = variantStyles[variant]
+  const labelId = `kpi-${variant}-label`
+  const valueId = `kpi-${variant}-value`
 
   if (loading) {
     return (
-      <Card className="border-border/60">
-        <CardContent className="p-6 flex flex-col gap-4">
-          <div className="flex items-center justify-between">
-            <Skeleton className="h-4 w-28" />
-            <Skeleton className="h-8 w-8 rounded-lg" />
-          </div>
-          <Skeleton className="h-8 w-36" />
-          <Skeleton className="h-3 w-44" />
-        </CardContent>
-      </Card>
+      <article aria-label={`Loading ${label}`}>
+        <Card className="border-border/60" role="status">
+          <span className="sr-only">Loading {label}</span>
+          <CardContent className="p-6 flex flex-col gap-4" aria-hidden="true">
+            <div className="flex items-center justify-between">
+              <Skeleton className="h-4 w-28" />
+              <Skeleton className="h-8 w-8 rounded-lg" />
+            </div>
+            <Skeleton className="h-8 w-36" />
+            <Skeleton className="h-3 w-44" />
+          </CardContent>
+        </Card>
+      </article>
     )
   }
 
   return (
-    <Card className="border-border/60 hover:border-border transition-colors">
-      <CardContent className="p-6 flex flex-col gap-4">
-        <div className="flex items-center justify-between">
-          <span className="text-sm font-medium text-muted-foreground tracking-wide uppercase text-pretty">
-            {label}
-          </span>
-          <span className={cn('p-1.5 rounded-lg', styles.badge)}>
-            <Icon size={16} className={styles.icon} />
-          </span>
-        </div>
-        <p className="text-3xl font-semibold tracking-tight text-foreground">{value}</p>
-        <p className="text-xs text-muted-foreground leading-relaxed">{helperText}</p>
-      </CardContent>
-    </Card>
+    <article aria-labelledby={`${labelId} ${valueId}`}>
+      <Card className="border-border/60 hover:border-border transition-colors">
+        <CardContent className="p-6 flex flex-col gap-4">
+          <div className="flex items-center justify-between">
+            <h3
+              id={labelId}
+              className="text-sm font-medium text-muted-foreground tracking-wide uppercase text-pretty"
+            >
+              {label}
+            </h3>
+            <span className={cn('p-1.5 rounded-lg', styles.badge)} aria-hidden="true">
+              <Icon
+                size={16}
+                className={styles.icon}
+                aria-hidden="true"
+                focusable="false"
+              />
+            </span>
+          </div>
+          <p id={valueId} className="text-3xl font-semibold tracking-tight text-foreground">
+            {value}
+          </p>
+          <p className="text-xs text-muted-foreground leading-relaxed">{helperText}</p>
+        </CardContent>
+      </Card>
+    </article>
   )
 }
