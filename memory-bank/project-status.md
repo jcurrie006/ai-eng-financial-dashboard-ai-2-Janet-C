@@ -1,6 +1,6 @@
 # Project Status
 
-_Last updated: 2026-07-26._
+_Last updated: 2026-08-04._
 
 ## Current state
 
@@ -43,6 +43,16 @@ currently consumes only the raw metrics endpoint through SWR and a typed API cli
 
 ## Recent changes
 
+- Applied the installed `webapp-testing` skill on 2026-08-04:
+  - Started the Vite frontend and ran the skill's native Python Playwright
+    rendered-DOM reconnaissance in headless Chromium.
+  - The smoke test reached the live app and captured a full-page screenshot, but
+    exposed a failed error-state path rather than a passing dashboard render.
+  - With the backend unavailable, `/api/metrics` returned an `Error` through SWR;
+    `App` attempted to render that object directly, React raised "Objects are not
+    valid as a React child," and the page became blank.
+  - This skills session changed documentation only; the runtime defect remains an
+    immediate follow-up item.
 - Applied an accessibility pass (`d5f63fb`):
   - Corrected landmark, heading, alert, status, icon, skeleton, and chart semantics.
   - Added keyboard skip navigation, global focus-visible styling, reduced-motion
@@ -86,16 +96,20 @@ Summary (full detail in
   `0.01..1.0`), and its baseline averages all prior periods instead of the
   required previous three.
 - Dark mode and the displayed `2024 - Full Year` period are still hardcoded.
+- The frontend error state crashes when the API client rejects because `App`
+  renders the SWR `Error` object directly instead of a user-facing string.
 - No frontend component/integration tests; `frontend/src/lib/mock-data.ts` is
   unreferenced.
 
 ## Immediate next steps
 
-1. Align the alerts backend with the specified previous-three-period baseline and
+1. Fix the frontend API-failure path so it renders stable, user-facing error copy
+   instead of passing an `Error` object to React; cover it with an integration test.
+2. Align the alerts backend with the specified previous-three-period baseline and
    decide whether its threshold bounds should match the UI contract.
-2. Implement the three features from [../frontend/specs/](../frontend/specs/)
+3. Implement the three features from [../frontend/specs/](../frontend/specs/)
    by extending the typed frontend API client, including component/integration
    tests.
-3. Continue general validation hardening and security/deployment readiness.
+4. Continue general validation hardening and security/deployment readiness.
 
 See [roadmap.md](roadmap.md) for the prioritized backlog.
